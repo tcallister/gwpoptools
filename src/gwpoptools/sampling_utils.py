@@ -56,7 +56,7 @@ def perEventMonteCarloIntegralAndDiagnostics(weights, event_ids, n_per_event):
     weights : jnp.ndarray
         Flat array of Monte Carlo weights, shape (N_total,)
     event_ids : jnp.ndarray
-        Integer event label for each weight, sorted ascending, shape (N_total,)
+        Integer labeling which event corresponds to the given sample, shape (N_total,)
     n_per_event : jnp.ndarray
         Number of weights for each event, shape (N_events,)
 
@@ -212,7 +212,7 @@ def build_interpolation_map(x_grid, x_query):
     if np.any(x_query < x_grid[0]) or np.any(x_query > x_grid[-1]):
         raise ValueError(f"Query points lie outside the grid!")
 
-    # Find where every queried sample sits inside x_grid
+    # Find the index at which every queried sample sits inside x_grid
     # The bizarre logic is to deal with the special case of a query point sitting directly
     # on the lowest grid point. In this case, we ensure that `index_below = 0` and
     # `index_above = 1`
@@ -223,6 +223,7 @@ def build_interpolation_map(x_grid, x_query):
     ws = (x_query - x_grid[index_below])/(x_grid[index_above] - x_grid[index_below])
 
     # Assign fractional linearized weights to grid values immediately before and after insertion points
+    # Interpolation over some f(x) can now be performed via the matrix product x_query @ interpolation_weights @ f(x_grid)
     interpolation_weights = np.zeros((x_query.size, x_grid.size))
     interpolation_weights[np.arange(x_query.size), index_below] = 1. - ws
     interpolation_weights[np.arange(x_query.size), index_above] = ws
